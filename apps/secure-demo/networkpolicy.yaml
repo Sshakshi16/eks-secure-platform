@@ -1,0 +1,34 @@
+# Zero trust baseline: deny all traffic, then allow only what the demo pod needs.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: secure-demo
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-dns-and-aws
+  namespace: secure-demo
+spec:
+  podSelector:
+    matchLabels:
+      app: aws-cli-demo
+  policyTypes: ["Egress"]
+  egress:
+    # DNS
+    - ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    # EKS Pod Identity agent (link-local address on the node)
+    - to:
+        - ipBlock:
+            cidr: 169.254.170.23/32
+      ports:
+        - { protocol: TCP, port: 80 }
+    # AWS APIs over HTTPS
+    - ports:
+        - { protocol: TCP, port: 443 }

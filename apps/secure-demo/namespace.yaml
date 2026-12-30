@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: secure-demo
+  labels:
+    security-baseline: enforced                      # selected by the Kyverno policies
+    pod-security.kubernetes.io/enforce: restricted   # built-in Pod Security Admission

@@ -1,0 +1,33 @@
+# Apply these by hand (not synced by Argo CD). Each one must be rejected.
+#   kubectl apply -f examples/violations.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bad-privileged
+  namespace: secure-demo
+spec:
+  containers:
+    - name: c
+      image: nginx:1.27
+      securityContext:
+        privileged: true
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bad-latest-tag
+  namespace: secure-demo
+spec:
+  containers:
+    - name: c
+      image: nginx:latest
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bad-no-limits-root
+  namespace: secure-demo
+spec:
+  containers:
+    - name: c
+      image: nginx:1.27

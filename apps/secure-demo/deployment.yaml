@@ -1,0 +1,63 @@
+# Proves Pod Identity and least privilege: the pod can list S3 buckets, but EC2 calls are denied.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aws-cli-demo
+  namespace: secure-demo
+  labels:
+    app: aws-cli-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: aws-cli-demo
+  template:
+    metadata:
+      labels:
+        app: aws-cli-demo
+    spec:
+      serviceAccountName: s3-reader
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: aws-cli
+          image: public.ecr.aws/aws-cli/aws-cli:2.17.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                echo "--- who am I ---"
+                aws sts get-caller-identity --output text --query Arn
+                echo "--- s3 ls (allowed) ---"
+                aws s3 ls | head -3
+                echo "--- ec2 describe-instances (expected AccessDenied) ---"
+                aws ec2 describe-instances --region us-east-1 2>&1 | head -2
+                sleep 60
+              done
+          env:
+            - name: HOME
+              value: /tmp
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
